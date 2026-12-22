@@ -29,10 +29,11 @@ mirror as a deploy key with write access, and stores the private key as the prim
 GITLAB_MIRROR_KEY secret. Each run replaces the key pair. If the primary has commits,
 the script then starts the workflow once.
 
-For a GitLab primary, a GitLab push mirror pushes to GitHub over SSH. The script creates
-or updates the push mirror with GitHub's published host keys, and adds the public key
-GitLab generates for it to the GitHub mirror as a deploy key with write access. If the
-primary has commits, the script then starts the push mirror once.
+For a GitLab primary, a GitLab push mirror pushes to GitHub over SSH on port 443,
+because PIK GitLab cannot reach GitHub on port 22. The script creates or updates the
+push mirror with GitHub's published host keys, and adds the public key GitLab generates
+for it to the GitHub mirror as a deploy key with write access. If the primary has
+commits, the script then starts the push mirror once.
 
 Only the deploy key the mirror is pushed with may change the mirror's refs. On a GitHub
 mirror, two rulesets block creating, updating and deleting all branches and all tags
@@ -67,6 +68,7 @@ from nacl.encoding import Base64Encoder
 from nacl.public import PublicKey, SealedBox
 
 GITLAB_DOMAIN = "gitlab.pik-potsdam.de"
+GITHUB_SSH_HOST = "ssh.github.com:443"
 USER_AGENT = "ecs-repo-template setup_mirror.py"
 
 GITHUB_AUTH_HELP = """\
@@ -544,7 +546,8 @@ def configure_github_to_gitlab(primary: Repository, clone: Repository) -> None:
 def find_push_mirror(primary: Repository, clone: Repository) -> dict | None:
     """Return the GitLab primary's push mirror to the clone, if there is one."""
     mirrors = gitlab_list(f"projects/{encoded(primary.path)}/remote_mirrors")
-    return next((mirror for mirror in mirrors if clone.matches(mirror["url"])), None)
+    address = f"@{GITHUB_SSH_HOST}/{clone.path}.git"
+    return next((m for m in mirrors if m["url"].endswith(address)), None)
 
 
 def configure_gitlab_to_github(primary: Repository, clone: Repository) -> None:
@@ -562,7 +565,7 @@ def configure_gitlab_to_github(primary: Repository, clone: Repository) -> None:
     mirrors_endpoint = f"projects/{encoded(primary.path)}/remote_mirrors"
     mirror = find_push_mirror(primary, clone)
     if mirror is None:
-        url = f"ssh://git@github.com/{clone.path}.git"
+        url = f"ssh://git@{GITHUB_SSH_HOST}/{clone.path}.git"
         mirror = gitlab_api("POST", mirrors_endpoint, {"url": url, **settings})
     else:
         mirror = gitlab_api("PUT", f"{mirrors_endpoint}/{mirror['id']}", settings)
