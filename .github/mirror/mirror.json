@@ -1,0 +1,6 @@
+{
+  "description": "Scratch project for testing ecs-repo-template mirroring (GitLab primary)",
+  "github_repo": "mcallaghan/mirror-test-gl",
+  "gitlab_repo": "maxca/mirror-test-gl",
+  "primary_host": "gitlab"
+}

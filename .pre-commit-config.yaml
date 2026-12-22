@@ -1,0 +1,30 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check
+        language: system
+        types_or: [python, pyi, jupyter]
+        require_serial: true
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types_or: [python, pyi, jupyter]
+        require_serial: true
+      - id: ty
+        name: ty check
+        entry: uv run ty check --quiet
+        language: system
+        types_or: [python, pyi, jupyter]
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+
+
+  - repo: https://github.com/tox-dev/pyproject-fmt
+    rev: "b82a24a520c5d496cb7b23b4e9b63537c280f51b" #v2.27.0
+    hooks:
+      - id: pyproject-fmt
+        files: ^pyproject\.toml$
